@@ -95,7 +95,26 @@ if(NOT TARGET ALL_IDL_TGT)
  add_custom_target(ALL_IDL_TGT)
 endif(NOT TARGET ALL_IDL_TGT)
 add_dependencies(${PROJECT_NAME} ALL_IDL_TGT)
-target_link_libraries(${PROJECT_NAME} ${OPENRTM_LIBRARIES} ${ODELIB} ${SHlWAPI})
+if(MSVC AND NOT STATIC_LIBS)
+  set(ODE_SHARED_LIB_DIR "" CACHE PATH
+      "Directory containing Release ODE and DrawStuff DLL import libraries")
+endif()
+
+if(MSVC AND NOT STATIC_LIBS AND ODE_SHARED_LIB_DIR)
+  foreach(import_library ode.lib drawstuff.lib)
+    if(NOT EXISTS "${ODE_SHARED_LIB_DIR}/${import_library}")
+      message(FATAL_ERROR "Missing import library: ${ODE_SHARED_LIB_DIR}/${import_library}")
+    endif()
+  endforeach()
+  # Use explicit import-library paths so the static DrawStuff DllMain is
+  # not pulled into the simulator DLL.
+  target_link_libraries(${PROJECT_NAME} ${OPENRTM_LIBRARIES}
+    optimized "${ODE_SHARED_LIB_DIR}/ode.lib" debug oded
+    optimized "${ODE_SHARED_LIB_DIR}/drawstuff.lib" debug drawstuffd
+    user32 winmm opengl32 glu32 ${SHlWAPI})
+else()
+  target_link_libraries(${PROJECT_NAME} ${OPENRTM_LIBRARIES} ${ODELIB} ${SHlWAPI})
+endif()
 
 add_executable(${PROJECT_NAME}Comp ${standalone_srcs}
   ${comp_srcs} ${comp_headers} ${ALL_IDL_SRCS} ${drawstuff_resources})
