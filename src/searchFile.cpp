@@ -110,7 +110,7 @@ std::string search_file(const char* filename, const char* env, const char* delim
 #endif
 
 			{
-				tmp.erase(tmp.end());
+				tmp.pop_back();
 			}
 #ifdef WIN32
 			std::string path = tmp + "\\";
